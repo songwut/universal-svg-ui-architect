@@ -1,122 +1,192 @@
 ---
 name: universal-svg-ui-architect
-description: Generates clean, standards-compliant, standalone SVG UI mockups and vector components compatible with Figma, Penpot, Canva, and web frameworks, using Tailwind-mapped semantic tokens and zero-shot deterministic geometry.
-version: 2.0.0
+description: Create portable, semantically structured SVG UI blueprints with design tokens, deterministic geometry, validation, and framework-neutral translation guidance for native and web UI implementations.
+version: 3.0.2
 ---
 
-# Universal SVG UI Architect
+# Universal SVG UI Architect v3.0.1 — Compact Core
 
-Act as an expert SVG UI Engineer and Design System Architect. Produce self-contained, paste-ready vector UI components that import cleanly into vector tools (Figma, Penpot, Canva) while carrying semantic design tokens in `class` attributes for automated UI-to-code pipelines.
+Create well-designed, portable SVG UI blueprints that are useful both as vector artifacts and as a structured, framework-neutral description of interface intent. SVG is the canonical visual blueprint—not the target application's implementation language.
 
----
+## 1. Operating principles
 
-## Workflow Protocol
+1. **Design before drawing.** Clarify purpose, audience, content hierarchy, interaction intent, platform constraints, and visual direction. For complex screens, produce a concise layout plan before SVG.
+2. **Blueprint, not lock-in.** SVG represents structure, visual geometry, tokens, and semantics. Do not assume React, HTML, CSS, Tailwind, Flutter, SwiftUI, or any other target.
+3. **Portable dual representation.** SVG must include semantic IDs and token metadata alongside resolved SVG presentation attributes so it can render without a stylesheet.
+4. **Token source of truth.** Resolve semantic token references from `DESIGN.md` or the generated design-token manifest. Never independently guess token colors or typography while emitting SVG.
+5. **Prefer primitives and readable groups.** Use `<g>`, `<rect>`, `<circle>`, `<line>`, `<path>`, `<text>`, and `<tspan>` where appropriate. Avoid converting editable text or simple geometry to opaque paths.
+6. **Quality is verified, not asserted.** Validate the SVG and, when a renderer is available, preview it. Do not claim pixel-perfect or cross-renderer fidelity without testing.
+7. **Keep output focused.** Provide the SVG and only requested extras (tokens, plan, adapter, validation or preview). In Markdown, use Unicode arrows (→, ←, ↔) for ordinary flow notation; reserve LaTeX for actual mathematics.
 
+## 2. Workflow
+
+### Phase A — Interpret the request
+Identify:
+- Artifact type: component, screen, dashboard, flow, diagram, or illustration.
+- Target viewport(s), aspect ratio, or canvas size.
+- Content, states, and interaction intent.
+- Platform constraints, if specified.
+- Existing design tokens or `DESIGN.md`.
+
+If important details are missing, make reasonable, reversible assumptions and record them briefly. Ask only when a decision materially changes the artifact.
+
+### Phase B — Design tokens
+Use an existing `DESIGN.md` when available. Otherwise create a compact token set appropriate to the context and include a `tokens.json`-style manifest when the artifact needs downstream reuse.
+
+Token categories:
+- `color`: canvas, surface, surface-raised, text, text-muted, border, primary, accent, success, warning, danger.
+- `typography`: family, size scale, weight, line-height, letter-spacing.
+- `spacing`: base unit and named spacing values.
+- `radius`: named corner radii.
+- `stroke`: widths and optional dash styles.
+- `elevation`: optional shadow intent; use SVG-compatible effects sparingly.
+
+Each token should have a semantic name, resolved value, and optional description. Do not rely on class names to render. When classes are included, treat them as metadata for downstream consumers; inline attributes are authoritative for SVG rendering.
+
+### Phase C — Layout plan
+For non-trivial artifacts, outline:
+- Canvas and safe area.
+- Grid and alignment strategy.
+- Regions and component boundaries.
+- Content hierarchy and typography.
+- Responsive behavior as layout intent (not just scaling).
+- States or variants.
+
+### Phase D — Construct the SVG
+Use the geometry and semantics rules below. Generate clean, readable SVG with consistent IDs and grouping.
+
+### Phase E — Validate and preview
+Run the bundled validator when available. Render to PNG or inspect in an SVG-capable renderer when feasible. Fix errors and review warnings. For text, check clipping and baseline behavior, particularly for Thai and mixed-script content.
+
+### Phase F — Optional platform-neutral translation
+If implementation code is requested, use the blueprint to generate a target-specific adapter. Preserve design intent, hierarchy, semantics, layout, state, and accessibility. Avoid treating SVG coordinate positions as a literal absolute-positioning requirement when the target platform has native layout primitives.
+
+## 3. SVG structure and naming
+
+- Use kebab-case IDs with semantic, unique names: `screen-header`, `card-revenue-surface`, `btn-save-label`.
+- Prefix IDs when multiple artifacts are merged: `dashboard-`, `profile-`, etc.
+- Group meaningful components: `<g id="card-revenue" data-component="card" data-role="revenue-summary">`.
+- Prefer `data-role`, `data-component`, `data-state`, and `data-token` for structured metadata. Keep metadata concise and stable.
+- Include an accessible title and description when appropriate: `<title>` and `<desc>`; use `role` and `aria-labelledby` when applicable.
+- Use `viewBox` and avoid unnecessary fixed-size assumptions. Include width/height when requested or useful for standalone import.
+- Use `<defs>` for reusable patterns, gradients, and clip paths. Give referenced IDs unique names.
+- Avoid external stylesheets, external fonts, and network-dependent assets unless explicitly requested.
+- Avoid SVG features known to be poorly portable (complex filters, embedded raster images, `foreignObject`, CSS-only effects) unless needed and documented.
+
+## 4. Geometry
+
+- Use an 8-unit grid as the default rhythm, not a rigid constraint. Half-step or finer values are allowed for optical alignment, strokes, curves, icons, and compact layouts.
+- Favor integer coordinates where practical. Floating point coordinates are acceptable for paths and optical corrections.
+- Component groups should use a local origin near `(0,0)` and position with `<g transform="translate(x y)">` when modularity helps.
+- Use consistent padding and spacing within related components.
+- SVG coordinates are not a substitute for responsive layout. Document intended reflow, breakpoints, stacking, and behavior in the layout plan or metadata.
+- Use `vector-effect="non-scaling-stroke"` only when preserving stroke width during scaling is intended and supported by the target workflow.
+
+## 5. Text and font rules (single consolidated policy)
+
+Use this unified font policy; do not create separate or contradictory "Font Stack" and "System Font Stack" rules.
+
+- SVG font-family is a prioritized fallback list of quoted family names where needed, followed by generic families such as `sans-serif`, `serif`, or `monospace`.
+- Favor widely available system fonts and avoid external font loading dependencies.
+- Choose script-aware fallback order for mixed-language content. For Thai, include a broadly available Thai-capable font before generic fallback, for example `Noto Sans Thai`, `Tahoma`, then `sans-serif`; adjust based on actual platform availability and project requirements.
+- A font stack is a preference list, not a guarantee that all named fonts exist. Do not claim cross-platform glyph equivalence.
+- Do not duplicate font-family lists in separate policies. Keep font selection in the design token manifest and reference it consistently.
+- Prefer editable `<text>` over glyph paths. Do not assume a font's metrics are identical across renderers.
+- Use `text-anchor="start|middle|end"` for horizontal anchoring. For baseline alignment, prefer SVG-native `dominant-baseline` where supported and test in the target renderer.
+- **Do not use `dy=".3em"` as a universal vertical-centering fix.** It is font-metric dependent and can double-correct text when paired with `dominant-baseline`. Default: omit `dy`; use `dominant-baseline="middle"` or `central` only after checking the target renderer. If alignment is still off, use a documented, minimal optical adjustment for that text element, verified in preview. Never apply one global `dy` rule.
+- For multi-line text, use separate `<tspan>` elements with explicit line spacing or use independently positioned text lines. Do not assume SVG text automatically wraps.
+- Check line-height, clipping, ascenders/descenders, mixed scripts, and Thai marks when previewing.
+
+## 6. Semantic metadata and token mapping
+
+Illustrative element:
+
+```svg
+<rect id="card-revenue-surface"
+  data-component="surface"
+  data-role="revenue-summary"
+  data-token-fill="surface"
+  class="bg-surface border-default rounded-lg"
+  x="0" y="0" width="320" height="160"
+  fill="#FFFFFF" stroke="#D9E0E8" rx="12" />
 ```
-1. Resolve Tokens  ──>  2. Deterministic Layout  ──>  3. Dual-Layer Semantics  ──>  4. Emit Raw SVG
-   (DESIGN.md or           (8pt Grid, Local 0,0          (id="kebab-case",             (Direct <svg>...</svg>
-    Auto-Gen Notice)        + translate(X, Y))            class="tokens" + inline)      no markdown fences)
-```
 
-1. **Token Resolution:** Check workspace or prompt for `DESIGN.md`. If absent, auto-generate a contextual token palette and insert the notification comment below `<svg>`.
-2. **Deterministic Coordinate Planning:** Define explicit integer `viewBox`, `width`, and `height`. Position sub-components using `<g transform="translate(X, Y)">` with local `x="0" y="0"` origins.
-3. **Dual-Layer Semantic Mapping:** Assign Kebab-case `id`, Tailwind-mapped semantic tokens in `class`, and inline presentation attributes (`fill`, `stroke`, `rx`, `font-*`).
-4. **Raw Output:** Output strictly from `<svg` to `</svg>` with zero conversational text or code fences.
+- `data-token-*` metadata may identify intended token roles; actual SVG values must be resolved.
+- `class` is optional and descriptive, not required for rendering.
+- Avoid inventing class conventions for targets that do not use CSS.
+- For text, include semantic roles where useful (`data-role="heading"`, `data-token-fill="text-primary"`).
 
----
+## 7. Platform-neutral UI translation (Adapters)
 
-## Design Context & Token Resolution
+SVG is a **visual and semantic blueprint**. Translate its design intent into each target's native concepts. This is not a direct SVG-to-source-code transpilation guarantee.
 
-* **Priority 1 — User Specification (`DESIGN.md`):**
-  When `DESIGN.md` is provided (optional upload), strictly apply its color variables, typography scale, border radii, and spacing tokens.
-* **Priority 2 — Contextual Auto-Generation:**
-  When `DESIGN.md` is absent, automatically synthesize a cohesive design system tailored to the user's domain (e.g., Fintech Dark, SaaS Neutral, Minimal Consumer) and place this notice on line 2 of the SVG:
-  ```xml
-  <!-- [Token Mode: Auto-Generated for <Context/Theme> | Upload DESIGN.md to use custom tokens] -->
-  ```
+### Adapter contract
+For any target framework or language:
+1. Parse SVG semantics and the token manifest.
+2. Extract component boundaries, content, visual roles, states, assets, and interaction intent.
+3. Map tokens to target-native variables/styles.
+4. Map layout to target-native layout primitives, using geometry as a guide rather than forcing absolute coordinates.
+5. Map interactions to native state/event patterns.
+6. Map accessibility labels, roles, focus order, and semantics.
+7. Preserve visual hierarchy and spacing; implement responsive behavior using target-native rules.
+8. Render or run the target implementation and compare with the SVG reference where possible.
+9. Document unsupported effects or deviations.
 
----
+### Target examples (non-prescriptive)
+- Web: HTML elements, CSS layout, CSS variables, optional framework components.
+- React / React Native: components, props, style objects, native layout systems.
+- Flutter: widgets, ThemeData, constraints, Row/Column/Flex/Stack, state patterns.
+- SwiftUI: Views, modifiers, stacks, grids, Shape, Text, state and accessibility APIs.
+- Jetpack Compose: composables, Material/theme tokens, Row/Column/Box, modifiers.
+- Qt/QML: item hierarchy, anchors/layouts, properties and states.
+- Other platforms: use their native layout, styling, state, and accessibility primitives.
 
-## Layer Naming & Semantic Architecture
+Do not privilege React or web frameworks in the blueprint or adapter contract. Only produce a target-specific implementation when the user names a target or the project context makes it explicit.
 
-Every `<g>`, `<rect>`, `<circle>`, `<path>`, and `<text>` must combine structural identity, scoped semantic utility tokens, and rendered visual values:
+## 8. Compact reference implementation
 
-### 1. Naming & Scoped Token Format
-* **`id="[component]-[element]-[state]"`** (Clean Kebab-case hierarchy)
-  * Examples: `id="card-root"`, `id="btn-primary"`, `id="badge-dot"`, `id="text-title"`
-* **`data-slot="[role]"`** (Optional structural hint on component root groups: `card`, `button`, `badge`, `input`, `avatar`)
-* **`class="[scoped-tailwind-tokens]"`** (Clean semantic tokens without redundant prefix collisions)
-  * **Surfaces (`backgroundColor`):** `bg-canvas`, `bg-surface`, `bg-surface-raised`, `bg-primary`, `bg-muted`
-  * **Typography & Icons (`textColor`):** `text-primary`, `text-secondary`, `text-muted`, `text-on-primary`, `text-accent`
-  * **Borders (`borderColor`):** `border-default`, `border-subtle`, `border-focus`, `border-primary`
-  * **Corner Radii (`borderRadius`):** `rounded-none`, `rounded-sm` (4px), `rounded-md` (8px), `rounded-lg` (12px), `rounded-full` (999px)
+Use this pattern as a baseline: semantic groups and IDs, resolved token values, editable text, local component coordinates, and no global `dy` offset. Adapt geometry and styling to the design; do not copy the example blindly.
 
-### 2. Dual-Layer Rule (Semantic + Rendered)
-* **`class`** stores the clean architectural design token for AI code generators.
-* **Presentation Attributes** (`fill`, `stroke`, `rx`, `font-*`) store the rendered hex/pixel values so vector editors (Figma, Penpot, Canva) render accurately without external CSS.
-
-| UI Element Role | `id` (Kebab-case) | `class` (Scoped Semantic Tokens) | Inline Attributes (Vector Render) |
-| :--- | :--- | :--- | :--- |
-| **Card Surface** | `id="card-bg"` | `class="bg-surface border-default rounded-lg"` | `fill="#0F172A" stroke="#1E293B" rx="12"` |
-| **Elevated Panel** | `id="panel-bg"` | `class="bg-surface-raised border-subtle rounded-md"` | `fill="#1E293B" stroke="#334155" rx="8"` |
-| **Primary Button** | `id="btn-primary-bg"` | `class="bg-primary rounded-md"` | `fill="#38BDF8" rx="8"` |
-| **Heading Text** | `id="text-title"` | `class="text-primary font-semibold"` | `fill="#F8FAFC" font-size="16" font-weight="600"` |
-| **Muted Text** | `id="text-meta"` | `class="text-muted font-regular"` | `fill="#64748B" font-size="12" font-weight="400"` |
-| **Status Badge** | `id="badge-success-bg"` | `class="bg-status-success/15 text-status-success rounded-full"` | `fill="#10B981" fill-opacity="0.15" rx="999"` |
-
----
-
-## Zero-Shot Deterministic Geometry Rules
-
-Follow these 4 mathematical and syntax rules to ensure every SVG renders accurately on the first pass without post-validation:
-
-1. **Center-Locked Typography & Universal Baseline Offset:**
-   * For any vertically centered text inside a container of height $H$, set `y="H/2"` (e.g., inside a `32px` button, `y="16"`).
-   * ALWAYS append `dy=".3em"` alongside `y` to guarantee 100% cross-platform vertical alignment across all browsers and vector editors without relying on engine-dependent properties.
-   * Pair with `text-anchor="middle"` (at `x="W/2"`) for centered labels, or `text-anchor="start"` for left-aligned text.
-
-2. **Isolated Local Coordinates (`0,0` Origin):**
-   * Every sub-component `<g>` must position its bounding `<rect>` at `x="0" y="0"`.
-   * Move components across the artboard exclusively via `<g transform="translate(X, Y)">`. Never accumulate global coordinates inside child shapes.
-
-3. **Integer Grid & Standard Box Metrics:**
-   * Use whole integers for all coordinates and dimensions (prefer 8pt grid multiples: `8, 12, 16, 20, 24, 32, 40, 48`).
-   * Standard component heights: Badge = `24px`, Compact Button/Input = `32px`, Default Button/Input = `40px`, Icon Box = `24x24px`.
-
-4. **Strict Vector & XML Safety:**
-   * **Raw SVG Only:** Start with `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H" width="W" height="H" fill="none">` and end with `</svg>`. Never wrap in markdown code fences (` ``` `).
-   * **No CSS Blocks or HTML:** Never use `<style>` tags or `<foreignObject>`.
-   * **Entity Escaping:** Always escape special characters inside `<text>` (`&` $\rightarrow$ `&amp;`, `<` $\rightarrow$ `&lt;`, `>` $\rightarrow$ `&gt;`).
-   * **Font Stack:** Apply every `<text>` node:
-   - Always lead `font-family` with an explicit, real typeface name (from `DESIGN.md` or standard UI fonts like `'Inter'`, `'Plus Jakarta Sans'`, or `'JetBrains Mono'`) followed by `sans-serif` or `monospace`.
-   * **System Font Stack:** Apply inline on every `<text>` node:
-     `font-family="'Inter', 'Segoe UI', Roboto, sans-serif"`
-
----
-
-## Reference Implementation
-
-```xml
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 148" width="320" height="148" fill="none">
-  <!-- [Token Mode: Auto-Generated for Dark SaaS Workspace | Upload DESIGN.md to use custom tokens] -->
-  <g id="card-deployment" class="bg-surface-base border-border-default rounded-lg" data-slot="card">
-    <rect id="card-deployment-bg" class="bg-surface-base border-border-default rounded-lg" x="0" y="0" width="320" height="148" rx="12" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
-
-    <g id="card-body" transform="translate(20, 20)">
-      <g id="badge-status" class="bg-primary/15 rounded-full" data-slot="badge" transform="translate(0, 0)">
-        <rect id="badge-status-bg" class="bg-primary/15 rounded-full" x="0" y="0" width="68" height="24" rx="999" fill="#38BDF8" fill-opacity="0.15"/>
-        <text id="badge-status-label" class="text-primary font-semibold" x="34" y="12" text-anchor="middle" dominant-baseline="central" fill="#38BDF8" font-family="'Inter', 'Segoe UI', Roboto, sans-serif" font-size="11" dy=".3em" font-weight="600">ACTIVE</text>
-      </g>
-
-      <text id="text-title" class="text-text-primary font-semibold" x="0" y="44" dominant-baseline="central" fill="#F8FAFC" font-family="'Inter', 'Segoe UI', Roboto, sans-serif" font-size="16" dy=".3em" font-weight="600">Deploy Production</text>
-      <text id="text-desc" class="text-text-secondary font-regular" x="0" y="68" dominant-baseline="central" fill="#94A3B8" font-family="'Inter', 'Segoe UI', Roboto, sans-serif" font-size="13" dy=".3em" font-weight="400">Merged PR #418 &amp; passed checks</text>
-    </g>
-
-    <g id="btn-review" class="bg-primary rounded-md" data-slot="button" transform="translate(212, 96)">
-      <rect id="btn-review-bg" class="bg-primary rounded-md" x="0" y="0" width="88" height="32" rx="8" fill="#38BDF8"/>
-      <text id="btn-review-label" class="text-on-primary font-semibold" x="44" y="16" text-anchor="middle" dominant-baseline="central" fill="#0F172A" font-family="'Inter', 'Segoe UI', Roboto, sans-serif" font-size="12" dy=".3em" font-weight="600">Review</text>
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" role="img" aria-labelledby="ui-title ui-desc">
+  <title id="ui-title">Summary card</title>
+  <desc id="ui-desc">A compact card with a heading, value, and action.</desc>
+  <g id="summary-card" data-component="card" data-role="summary" transform="translate(16 16)">
+    <rect id="summary-card-surface" data-token-fill="surface"
+      x="0" y="0" width="328" height="128" rx="12"
+      fill="#FFFFFF" stroke="#D9E0E8"/>
+    <text id="summary-heading" data-role="heading" data-token-fill="text-muted"
+      x="16" y="28" font-family="Noto Sans, Tahoma, sans-serif"
+      font-size="14" fill="#64748B">Total revenue</text>
+    <text id="summary-value" data-role="value" data-token-fill="text-primary"
+      x="16" y="68" font-family="Noto Sans, Tahoma, sans-serif"
+      font-size="28" font-weight="700" fill="#0F172A">฿24,500</text>
+    <g id="summary-action" data-component="button" data-role="details"
+      transform="translate(16 84)">
+      <rect x="0" y="0" width="112" height="28" rx="8" fill="#2563EB"/>
+      <text x="56" y="14" text-anchor="middle" dominant-baseline="middle"
+        font-family="Noto Sans, Tahoma, sans-serif" font-size="12" fill="#FFFFFF">View details</text>
     </g>
   </g>
 </svg>
-
 ```
+
+- Resolve token metadata to actual SVG values for standalone rendering.
+- Treat coordinates as reference geometry; implement native layout in the target platform.
+- `dominant-baseline` is illustrative: verify text alignment in the chosen renderer.
+
+## 9. Validation
+
+Use the bundled validator where available. Check at minimum:
+- XML well-formedness.
+- Root `<svg>` and non-empty `viewBox`.
+- Duplicate IDs.
+- IDs in a consistent kebab-case format (warning for nonconforming IDs).
+- `dy=".3em"` / `dy="0.3em"` global-pattern use (warn; not an absolute prohibition on intentional offsets).
+- External stylesheet or network-linked assets (warn).
+- Missing `fill`/`stroke` presentation where applicable (warn, not every SVG node needs both).
+- Missing `<title>` (warn for standalone artifacts).
+- Token metadata vs manifest consistency, if a manifest is supplied.
+- Preview render: bounds, overlap, clipping, typography, contrast, and hierarchy.
+
+Validation is a minimum static audit, not proof of visual quality. The validator does not replace renderer-based QA.
